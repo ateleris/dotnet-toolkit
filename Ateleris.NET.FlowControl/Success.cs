@@ -21,20 +21,6 @@ public static class SuccessExtensions
         return result;
     }
 
-    public static async Task<ResultOrError<Success, E>> Then<E>(
-        this Task<ResultOrError<Success, E>> first,
-        Func<Task<ResultOrError<Success, E>>> next)
-        where E : Error
-    {
-        var result = await first;
-        if (result is E)
-        {
-            return result;
-        }
-
-        return await next();
-    }
-
     public static async Task<ResultOrError<T, E>> Then<T, E>(
         this ResultOrError<Success, E> first,
         Func<Task<ResultOrError<T, E>>> next)
