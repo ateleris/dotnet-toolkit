@@ -1,55 +1,33 @@
 using System;
-using System.Diagnostics;
 using System.Threading.Tasks;
 
 namespace Ateleris.NET.FlowControl;
 
-public class SuccessOrError<E> : ResultOrError<bool, E> where E : Error?
+public readonly record struct Success;
+
+public static class SuccessExtensions
 {
-    public SuccessOrError() : base(true)
-    {
-    }
-
-    public SuccessOrError(E error) : base(error)
-    {
-    }
-
-    public static SuccessOrError<E> Success() => new();
-
-    public new static SuccessOrError<E> Error(E value) => new(value);
-
-    public static implicit operator SuccessOrError<E>(E value) => new(value);
-
-    public void Deconstruct(out E? error)
-    {
-        error = isError ? this.error : default;
-    }
-}
-
-public static class SuccessOrErrorExtensions
-{
-    public static async Task<SuccessOrError<E>> OnError<E>(
-        this Task<SuccessOrError<E>> op,
+    public static async Task<ResultOrError<Success, E>> OnError<E>(
+        this Task<ResultOrError<Success, E>> op,
         Func<E, Task> onError)
         where E : Error
     {
         var result = await op;
-        if (result.isError)
+        if (result is E error)
         {
-            Debug.Assert(result.error is not null);
-            await onError(result.error);
+            await onError(error);
         }
 
         return result;
     }
 
-    public static async Task<SuccessOrError<E>> Then<E>(
-        this Task<SuccessOrError<E>> first,
-        Func<Task<SuccessOrError<E>>> next)
+    public static async Task<ResultOrError<Success, E>> Then<E>(
+        this Task<ResultOrError<Success, E>> first,
+        Func<Task<ResultOrError<Success, E>>> next)
         where E : Error
     {
         var result = await first;
-        if (result.isError)
+        if (result is E)
         {
             return result;
         }
@@ -58,153 +36,153 @@ public static class SuccessOrErrorExtensions
     }
 
     public static async Task<ResultOrError<T, E>> Then<T, E>(
-        this SuccessOrError<E> first,
+        this ResultOrError<Success, E> first,
         Func<Task<ResultOrError<T, E>>> next)
         where E : Error
     {
-        if (first.isError)
+        if (first is E error)
         {
-            return ResultOrError<T, E>.Error(first.error!);
+            return error;
         }
 
         return await next();
     }
 
     public static async Task<ResultOrError<T, E>> Then<T, E>(
-        this Task<SuccessOrError<E>> first,
+        this Task<ResultOrError<Success, E>> first,
         Func<Task<ResultOrError<T, E>>> next)
         where E : Error
     {
         var result = await first;
-        if (result.isError)
+        if (result is E error)
         {
-            return ResultOrError<T, E>.Error(result.error!);
+            return error;
         }
 
         return await next();
     }
 
     public static ResultOrError<T, E> Then<T, E>(
-        this SuccessOrError<E> first,
+        this ResultOrError<Success, E> first,
         Func<ResultOrError<T, E>> next)
         where E : Error
     {
-        if (first.isError)
+        if (first is E error)
         {
-            return ResultOrError<T, E>.Error(first.error!);
+            return error;
         }
 
         return next();
     }
 
     public static async Task<ResultOrError<T, E>> Then<T, E>(
-        this Task<SuccessOrError<E>> first,
+        this Task<ResultOrError<Success, E>> first,
         Func<ResultOrError<T, E>> next)
         where E : Error
     {
         var result = await first;
-        if (result.isError)
+        if (result is E error)
         {
-            return ResultOrError<T, E>.Error(result.error!);
+            return error;
         }
 
         return next();
     }
 
     public static async Task<ResultOrError<T, E>> Then<T, E>(
-        this SuccessOrError<E> first,
+        this ResultOrError<Success, E> first,
         Func<Task<T>> next)
         where E : Error
     {
-        if (first.isError)
+        if (first is E error)
         {
-            return ResultOrError<T, E>.Error(first.error!);
+            return error;
         }
 
         var value = await next();
-        return ResultOrError<T, E>.Success(value);
+        return value;
     }
 
     public static async Task<ResultOrError<T, E>> Then<T, E>(
-        this Task<SuccessOrError<E>> first,
+        this Task<ResultOrError<Success, E>> first,
         Func<Task<T>> next)
         where E : Error
     {
         var result = await first;
-        if (result.isError)
+        if (result is E error)
         {
-            return ResultOrError<T, E>.Error(result.error!);
+            return error;
         }
 
         var value = await next();
-        return ResultOrError<T, E>.Success(value);
+        return value;
     }
 
     public static ResultOrError<T, E> Then<T, E>(
-        this SuccessOrError<E> first,
+        this ResultOrError<Success, E> first,
         Func<T> next)
         where E : Error
     {
-        if (first.isError)
+        if (first is E error)
         {
-            return ResultOrError<T, E>.Error(first.error!);
+            return error;
         }
 
-        return ResultOrError<T, E>.Success(next());
+        return next();
     }
 
     public static async Task<ResultOrError<T, E>> Then<T, E>(
-        this Task<SuccessOrError<E>> first,
+        this Task<ResultOrError<Success, E>> first,
         Func<T> next)
         where E : Error
     {
         var result = await first;
-        if (result.isError)
+        if (result is E error)
         {
-            return ResultOrError<T, E>.Error(result.error!);
+            return error;
         }
 
-        return ResultOrError<T, E>.Success(next());
+        return next();
     }
 
     public static TOut Match<E, TOut>(
-        this SuccessOrError<E> result,
+        this ResultOrError<Success, E> result,
         Func<TOut> onSuccess,
         Func<E, TOut> onError)
         where E : Error
     {
-        return result.isError ? onError(result.error!) : onSuccess();
+        return result is E error ? onError(error) : onSuccess();
     }
 
     public static async Task<TOut> Match<E, TOut>(
-        this SuccessOrError<E> result,
+        this ResultOrError<Success, E> result,
         Func<Task<TOut>> onSuccess,
         Func<E, TOut> onError)
         where E : Error
     {
-        return result.isError ? onError(result.error!) : await onSuccess();
+        return result is E error ? onError(error) : await onSuccess();
     }
 
     public static async Task<TOut> Match<E, TOut>(
-        this SuccessOrError<E> result,
+        this ResultOrError<Success, E> result,
         Func<TOut> onSuccess,
         Func<E, Task<TOut>> onError)
         where E : Error
     {
-        return result.isError ? await onError(result.error!) : onSuccess();
+        return result is E error ? await onError(error) : onSuccess();
     }
 
     public static async Task<TOut> Match<E, TOut>(
-        this SuccessOrError<E> result,
+        this ResultOrError<Success, E> result,
         Func<Task<TOut>> onSuccess,
         Func<E, Task<TOut>> onError)
         where E : Error
     {
-        return result.isError ? await onError(result.error!) : await onSuccess();
+        return result is E error ? await onError(error) : await onSuccess();
     }
 
     public static async Task<TOut> Match<E, TOut>(
-        this Task<SuccessOrError<E>> task,
+        this Task<ResultOrError<Success, E>> task,
         Func<TOut> onSuccess,
         Func<E, TOut> onError)
         where E : Error
@@ -214,7 +192,7 @@ public static class SuccessOrErrorExtensions
     }
 
     public static async Task<TOut> Match<E, TOut>(
-        this Task<SuccessOrError<E>> task,
+        this Task<ResultOrError<Success, E>> task,
         Func<Task<TOut>> onSuccess,
         Func<E, TOut> onError)
         where E : Error
@@ -224,7 +202,7 @@ public static class SuccessOrErrorExtensions
     }
 
     public static async Task<TOut> Match<E, TOut>(
-        this Task<SuccessOrError<E>> task,
+        this Task<ResultOrError<Success, E>> task,
         Func<TOut> onSuccess,
         Func<E, Task<TOut>> onError)
         where E : Error
@@ -234,7 +212,7 @@ public static class SuccessOrErrorExtensions
     }
 
     public static async Task<TOut> Match<E, TOut>(
-        this Task<SuccessOrError<E>> task,
+        this Task<ResultOrError<Success, E>> task,
         Func<Task<TOut>> onSuccess,
         Func<E, Task<TOut>> onError)
         where E : Error
