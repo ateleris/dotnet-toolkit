@@ -5,6 +5,7 @@
     <Platform Name="x86" />
   </Configurations>
   <Project Path="Ateleris.NET.FlowControl/Ateleris.NET.FlowControl.csproj" />
+  <Project Path="Ateleris.NET.FlowControl.Tests/Ateleris.NET.FlowControl.Tests.csproj" />
   <Project Path="Ateleris.NET.Generators/Ateleris.NET.Generators.csproj" />
   <Project Path="Ateleris.NET.Shared/Ateleris.NET.Shared.csproj" />
 </Solution>
