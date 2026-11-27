@@ -21,189 +21,107 @@ public static class SuccessExtensions
         return result;
     }
 
-    public static async Task<ResultOrError<T, E>> Then<T, E>(
+    public static Task<ResultOrError<T, E>> Then<T, E>(
         this ResultOrError<Success, E> first,
         Func<Task<ResultOrError<T, E>>> next)
         where E : Error
-    {
-        if (first is E error)
-        {
-            return error;
-        }
+        => first.Then(_ => next());
 
-        return await next();
-    }
-
-    public static async Task<ResultOrError<T, E>> Then<T, E>(
+    public static Task<ResultOrError<T, E>> Then<T, E>(
         this Task<ResultOrError<Success, E>> first,
         Func<Task<ResultOrError<T, E>>> next)
         where E : Error
-    {
-        var result = await first;
-        if (result is E error)
-        {
-            return error;
-        }
-
-        return await next();
-    }
+        => first.Then(_ => next());
 
     public static ResultOrError<T, E> Then<T, E>(
         this ResultOrError<Success, E> first,
         Func<ResultOrError<T, E>> next)
         where E : Error
-    {
-        if (first is E error)
-        {
-            return error;
-        }
+        => first.Then(_ => next());
 
-        return next();
-    }
-
-    public static async Task<ResultOrError<T, E>> Then<T, E>(
+    public static Task<ResultOrError<T, E>> Then<T, E>(
         this Task<ResultOrError<Success, E>> first,
         Func<ResultOrError<T, E>> next)
         where E : Error
-    {
-        var result = await first;
-        if (result is E error)
-        {
-            return error;
-        }
-
-        return next();
-    }
+        => first.Then(_ => next());
 
     public static async Task<ResultOrError<T, E>> Then<T, E>(
         this ResultOrError<Success, E> first,
         Func<Task<T>> next)
         where E : Error
-    {
-        if (first is E error)
-        {
-            return error;
-        }
-
-        var value = await next();
-        return value;
-    }
+        => first is E error ? error : await next();
 
     public static async Task<ResultOrError<T, E>> Then<T, E>(
         this Task<ResultOrError<Success, E>> first,
         Func<Task<T>> next)
         where E : Error
-    {
-        var result = await first;
-        if (result is E error)
-        {
-            return error;
-        }
-
-        var value = await next();
-        return value;
-    }
+        => await (await first).Then(next);
 
     public static ResultOrError<T, E> Then<T, E>(
         this ResultOrError<Success, E> first,
         Func<T> next)
         where E : Error
-    {
-        if (first is E error)
-        {
-            return error;
-        }
-
-        return next();
-    }
+        => first is E error ? error : next();
 
     public static async Task<ResultOrError<T, E>> Then<T, E>(
         this Task<ResultOrError<Success, E>> first,
         Func<T> next)
         where E : Error
-    {
-        var result = await first;
-        if (result is E error)
-        {
-            return error;
-        }
-
-        return next();
-    }
+        => (await first).Then(next);
 
     public static TOut Match<E, TOut>(
         this ResultOrError<Success, E> result,
         Func<TOut> onSuccess,
         Func<E, TOut> onError)
         where E : Error
-    {
-        return result is E error ? onError(error) : onSuccess();
-    }
+        => result is E error ? onError(error) : onSuccess();
 
     public static async Task<TOut> Match<E, TOut>(
         this ResultOrError<Success, E> result,
         Func<Task<TOut>> onSuccess,
         Func<E, TOut> onError)
         where E : Error
-    {
-        return result is E error ? onError(error) : await onSuccess();
-    }
+        => result is E error ? onError(error) : await onSuccess();
 
     public static async Task<TOut> Match<E, TOut>(
         this ResultOrError<Success, E> result,
         Func<TOut> onSuccess,
         Func<E, Task<TOut>> onError)
         where E : Error
-    {
-        return result is E error ? await onError(error) : onSuccess();
-    }
+        => result is E error ? await onError(error) : onSuccess();
 
-    public static async Task<TOut> Match<E, TOut>(
+    public static Task<TOut> Match<E, TOut>(
         this ResultOrError<Success, E> result,
         Func<Task<TOut>> onSuccess,
         Func<E, Task<TOut>> onError)
         where E : Error
-    {
-        return result is E error ? await onError(error) : await onSuccess();
-    }
+        => result is E error ? onError(error) : onSuccess();
 
     public static async Task<TOut> Match<E, TOut>(
         this Task<ResultOrError<Success, E>> task,
         Func<TOut> onSuccess,
         Func<E, TOut> onError)
         where E : Error
-    {
-        var result = await task;
-        return result.Match(onSuccess, onError);
-    }
+        => (await task).Match(onSuccess, onError);
 
     public static async Task<TOut> Match<E, TOut>(
         this Task<ResultOrError<Success, E>> task,
         Func<Task<TOut>> onSuccess,
         Func<E, TOut> onError)
         where E : Error
-    {
-        var result = await task;
-        return await result.Match(onSuccess, onError);
-    }
+        => await (await task).Match(onSuccess, onError);
 
     public static async Task<TOut> Match<E, TOut>(
         this Task<ResultOrError<Success, E>> task,
         Func<TOut> onSuccess,
         Func<E, Task<TOut>> onError)
         where E : Error
-    {
-        var result = await task;
-        return await result.Match(onSuccess, onError);
-    }
+        => await (await task).Match(onSuccess, onError);
 
     public static async Task<TOut> Match<E, TOut>(
         this Task<ResultOrError<Success, E>> task,
         Func<Task<TOut>> onSuccess,
         Func<E, Task<TOut>> onError)
         where E : Error
-    {
-        var result = await task;
-        return await result.Match(onSuccess, onError);
-    }
+        => await (await task).Match(onSuccess, onError);
 }

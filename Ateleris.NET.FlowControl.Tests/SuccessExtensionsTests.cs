@@ -17,16 +17,7 @@ public class SuccessExtensionsTests
     private static Task<ResultOrError<int, TestError>> OkAsync(int value) => Task.FromResult(Ok(value));
 
     private static void AssertValue<T>(ResultOrError<T, TestError> result, T expected)
-    {
-        var (value, error) = result;
-        Assert.Multiple(() =>
-        {
-            Assert.That(value, Is.EqualTo(expected));
-            Assert.That(error, Is.Null);
-        });
-    }
-
-    // ---- OnError ----
+        => ResultAssert.HasValue(result, expected);
 
     [Test]
     public async Task OnError_OnSuccess_DoesNotInvokeCallbackAndReturnsSuccess()
@@ -42,7 +33,7 @@ public class SuccessExtensionsTests
         Assert.Multiple(() =>
         {
             Assert.That(called, Is.False);
-            Assert.That(result.AsError(), Is.Null);
+            Assert.That(result.Value, Is.EqualTo(new Success()));
         });
     }
 
@@ -61,7 +52,7 @@ public class SuccessExtensionsTests
         Assert.Multiple(() =>
         {
             Assert.That(seen, Is.SameAs(expected));
-            Assert.That(result.AsError(), Is.SameAs(expected));
+            Assert.That(result.Value, Is.SameAs(expected));
         });
     }
 
@@ -78,8 +69,6 @@ public class SuccessExtensionsTests
 
         Assert.That(completed, Is.True);
     }
-
-    // ---- Then: Func<Task<ResultOrError<T, E>>> ----
 
     [Test]
     public async Task Then_SyncSource_AsyncResultNext_OnSuccess_ReturnsNextResult()
@@ -104,7 +93,7 @@ public class SuccessExtensionsTests
         Assert.Multiple(() =>
         {
             Assert.That(called, Is.False);
-            Assert.That(result.AsError(), Is.SameAs(expected));
+            Assert.That(result.Value, Is.SameAs(expected));
         });
     }
 
@@ -131,11 +120,9 @@ public class SuccessExtensionsTests
         Assert.Multiple(() =>
         {
             Assert.That(called, Is.False);
-            Assert.That(result.AsError(), Is.SameAs(expected));
+            Assert.That(result.Value, Is.SameAs(expected));
         });
     }
-
-    // ---- Then: Func<ResultOrError<T, E>> ----
 
     [Test]
     public void Then_SyncSource_ResultNext_OnSuccess_ReturnsNextResult()
@@ -160,7 +147,7 @@ public class SuccessExtensionsTests
         Assert.Multiple(() =>
         {
             Assert.That(called, Is.False);
-            Assert.That(result.AsError(), Is.SameAs(expected));
+            Assert.That(result.Value, Is.SameAs(expected));
         });
     }
 
@@ -171,7 +158,7 @@ public class SuccessExtensionsTests
 
         var result = Succeeded().Then(() => Failed(expected));
 
-        Assert.That(result.AsError(), Is.SameAs(expected));
+        Assert.That(result.Value, Is.SameAs(expected));
     }
 
     [Test]
@@ -197,11 +184,9 @@ public class SuccessExtensionsTests
         Assert.Multiple(() =>
         {
             Assert.That(called, Is.False);
-            Assert.That(result.AsError(), Is.SameAs(expected));
+            Assert.That(result.Value, Is.SameAs(expected));
         });
     }
-
-    // ---- Then: Func<Task<T>> ----
 
     [Test]
     public async Task Then_SyncSource_AsyncValueNext_OnSuccess_WrapsValue()
@@ -226,7 +211,7 @@ public class SuccessExtensionsTests
         Assert.Multiple(() =>
         {
             Assert.That(called, Is.False);
-            Assert.That(result.AsError(), Is.SameAs(expected));
+            Assert.That(result.Value, Is.SameAs(expected));
         });
     }
 
@@ -253,11 +238,9 @@ public class SuccessExtensionsTests
         Assert.Multiple(() =>
         {
             Assert.That(called, Is.False);
-            Assert.That(result.AsError(), Is.SameAs(expected));
+            Assert.That(result.Value, Is.SameAs(expected));
         });
     }
-
-    // ---- Then: Func<T> ----
 
     [Test]
     public void Then_SyncSource_ValueNext_OnSuccess_WrapsValue()
@@ -282,7 +265,7 @@ public class SuccessExtensionsTests
         Assert.Multiple(() =>
         {
             Assert.That(called, Is.False);
-            Assert.That(result.AsError(), Is.SameAs(expected));
+            Assert.That(result.Value, Is.SameAs(expected));
         });
     }
 
@@ -309,7 +292,7 @@ public class SuccessExtensionsTests
         Assert.Multiple(() =>
         {
             Assert.That(called, Is.False);
-            Assert.That(result.AsError(), Is.SameAs(expected));
+            Assert.That(result.Value, Is.SameAs(expected));
         });
     }
 
@@ -338,8 +321,6 @@ public class SuccessExtensionsTests
         Assert.That(steps, Is.EqualTo(new[] { 1, 2, 3 }));
         AssertValue(result, 42);
     }
-
-    // ---- Match on ResultOrError<Success, E> ----
 
     [Test]
     public void Match_Sync_OnSuccess_InvokesOnSuccess()
@@ -408,8 +389,6 @@ public class SuccessExtensionsTests
 
         Assert.That(output, Is.EqualTo("error x"));
     }
-
-    // ---- Match on Task<ResultOrError<Success, E>> ----
 
     [Test]
     public async Task MatchTask_Sync_OnSuccess_InvokesOnSuccess()

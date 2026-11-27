@@ -12,78 +12,53 @@ public class ResultOrErrorTests
     private static ResultOrError<string, TestError> Describe(int value) => $"#{value}";
 
     [Test]
-    public void Deconstruct_Value_YieldsValueAndNoError()
+    public void FromValue_HoldsValue()
     {
         ResultOrError<int, TestError> result = 42;
 
-        var (value, error) = result;
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(value, Is.EqualTo(42));
-            Assert.That(error, Is.Null);
-        });
+        ResultAssert.HasValue(result, 42);
     }
 
     [Test]
-    public void Deconstruct_Error_YieldsErrorAndDefaultValue()
+    public void FromError_HoldsError()
     {
         var expected = new TestError { Message = "boom" };
         ResultOrError<int, TestError> result = expected;
 
-        var (value, error) = result;
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(value, Is.EqualTo(default(int)));
-            Assert.That(error, Is.SameAs(expected));
-        });
+        ResultAssert.HasError(result, expected);
     }
 
     [Test]
-    public void Deconstruct_ReferenceTypeValue_YieldsSameInstance()
+    public void FromReferenceTypeValue_HoldsSameInstance()
     {
         var list = new List<string> { "a" };
         ResultOrError<List<string>, TestError> result = list;
 
-        var (value, error) = result;
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(value, Is.SameAs(list));
-            Assert.That(error, Is.Null);
-        });
+        Assert.That(result.Value, Is.SameAs(list));
     }
 
     [Test]
-    public void Deconstruct_ReferenceTypeError_YieldsNullValue()
+    public void FromNullValue_WithNullableT_IsASuccess()
     {
-        ResultOrError<string, TestError> result = new TestError();
+        ResultOrError<string?, TestError> result = (string?)null;
 
-        var (value, error) = result;
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(value, Is.Null);
-            Assert.That(error, Is.Not.Null);
-        });
+        ResultAssert.HasValue(result, null);
     }
 
     [Test]
-    public void AsError_Value_ReturnsNull()
+    public void FromSuccess_HoldsSuccess()
     {
-        ResultOrError<string, TestError> result = "ok";
+        ResultOrError<Success, TestError> result = new Success();
 
-        Assert.That(result.AsError(), Is.Null);
+        ResultAssert.HasValue(result, new Success());
     }
 
     [Test]
-    public void AsError_Error_ReturnsError()
+    public void BaseErrorType_PreservesConcreteErrorType()
     {
-        var expected = new TestError();
-        ResultOrError<string, TestError> result = expected;
+        ResultOrError<int, Error> result = new NotFoundError { Message = "missing" };
 
-        Assert.That(result.AsError(), Is.SameAs(expected));
+        Assert.That(result is NotFoundError { Message: "missing" }, Is.True);
     }
 
     [Test]
@@ -102,55 +77,35 @@ public class ResultOrErrorTests
     }
 
     [Test]
-    public void BaseErrorType_PreservesConcreteErrorType()
+    public void PatternMatching_SwitchSelectsCase()
     {
-        ResultOrError<int, Error> result = new NotFoundError { Message = "missing" };
-
-        var (_, error) = result;
+        static string Show(ResultOrError<int, TestError> r) => r switch
+        {
+            int v => $"value {v}",
+            TestError e => $"error {e.Message}",
+        };
 
         Assert.Multiple(() =>
         {
-            Assert.That(error, Is.InstanceOf<NotFoundError>());
-            Assert.That(error!.Message, Is.EqualTo("missing"));
+            Assert.That(Show(Ok(3)), Is.EqualTo("value 3"));
+            Assert.That(Show(Fail(new TestError { Message = "x" })), Is.EqualTo("error x"));
         });
     }
-
-    [Test]
-    public void SuccessValue_DeconstructsAsSuccess()
-    {
-        ResultOrError<Success, TestError> result = new Success();
-
-        var (value, error) = result;
-
-        Assert.Multiple(() =>
-        {
-            Assert.That(value, Is.EqualTo(new Success()));
-            Assert.That(error, Is.Null);
-        });
-    }
-
-    // ---- Then: sync continuation ----
 
     [Test]
     public void Then_Sync_OnValue_InvokesNextWithValue()
     {
         var result = Ok(21).Then(x => Ok(x * 2));
 
-        var (value, error) = result;
-        Assert.Multiple(() =>
-        {
-            Assert.That(value, Is.EqualTo(42));
-            Assert.That(error, Is.Null);
-        });
+        ResultAssert.HasValue(result, 42);
     }
 
     [Test]
     public void Then_Sync_CanChangeValueType()
     {
-        ResultOrError<string, TestError> result = Ok(7).Then(Describe);
+        var result = Ok(7).Then(Describe);
 
-        var (value, _) = result;
-        Assert.That(value, Is.EqualTo("#7"));
+        ResultAssert.HasValue(result, "#7");
     }
 
     [Test]
@@ -165,11 +120,8 @@ public class ResultOrErrorTests
             return Ok(x);
         });
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(called, Is.False);
-            Assert.That(result.AsError(), Is.SameAs(expected));
-        });
+        Assert.That(called, Is.False);
+        ResultAssert.HasError(result, expected);
     }
 
     [Test]
@@ -179,22 +131,31 @@ public class ResultOrErrorTests
 
         var result = Ok(1).Then(_ => Fail(expected));
 
-        Assert.That(result.AsError(), Is.SameAs(expected));
+        ResultAssert.HasError(result, expected);
     }
 
-    // ---- Then: async continuation ----
+    [Test]
+    public void Then_Sync_NullValueWithNullableT_IsPassedToNext()
+    {
+        ResultOrError<string?, TestError> start = (string?)null;
+        var called = false;
+
+        var result = start.Then(v =>
+        {
+            called = true;
+            return (ResultOrError<bool, TestError>)(v is null);
+        });
+
+        Assert.That(called, Is.True);
+        ResultAssert.HasValue(result, true);
+    }
 
     [Test]
     public async Task Then_Async_OnValue_InvokesNextWithValue()
     {
         var result = await Ok(21).Then(x => OkAsync(x * 2));
 
-        var (value, error) = result;
-        Assert.Multiple(() =>
-        {
-            Assert.That(value, Is.EqualTo(42));
-            Assert.That(error, Is.Null);
-        });
+        ResultAssert.HasValue(result, 42);
     }
 
     [Test]
@@ -209,26 +170,26 @@ public class ResultOrErrorTests
             return OkAsync(x);
         });
 
-        Assert.Multiple(() =>
-        {
-            Assert.That(called, Is.False);
-            Assert.That(result.AsError(), Is.SameAs(expected));
-        });
+        Assert.That(called, Is.False);
+        ResultAssert.HasError(result, expected);
     }
 
-    // ---- ToSuccess ----
+    [Test]
+    public async Task Then_Async_NullValueWithNullableT_IsPassedToNext()
+    {
+        ResultOrError<string?, TestError> start = (string?)null;
+
+        var result = await start.Then(v => Task.FromResult<ResultOrError<bool, TestError>>(v is null));
+
+        ResultAssert.HasValue(result, true);
+    }
 
     [Test]
     public void ToSuccess_OnValue_ReturnsSuccess()
     {
         var result = Ok(5).ToSuccess();
 
-        var (value, error) = result;
-        Assert.Multiple(() =>
-        {
-            Assert.That(value, Is.EqualTo(new Success()));
-            Assert.That(error, Is.Null);
-        });
+        ResultAssert.HasValue(result, new Success());
     }
 
     [Test]
@@ -238,10 +199,8 @@ public class ResultOrErrorTests
 
         var result = Fail(expected).ToSuccess();
 
-        Assert.That(result.AsError(), Is.SameAs(expected));
+        ResultAssert.HasError(result, expected);
     }
-
-    // ---- Match ----
 
     [Test]
     public async Task Match_OnValue_InvokesOnlyOnSuccess()

@@ -9,45 +9,18 @@ public static class ResultOrErrorExtensions
         this Task<ResultOrError<TIn, E>> first,
         Func<TIn, Task<ResultOrError<TOut, E>>> next)
         where E : Error
-    {
-        var result = await first;
-        var (value, error) = result;
-        if (error is not null)
-        {
-            return error;
-        }
-
-        return await next(value!);
-    }
+        => await (await first).Then(next);
 
     public static async Task<ResultOrError<TOut, E>> Then<TIn, TOut, E>(
         this Task<ResultOrError<TIn, E>> first,
         Func<TIn, ResultOrError<TOut, E>> next)
         where E : Error
-    {
-        var result = await first;
-        var (value, error) = result;
-        if (error is not null)
-        {
-            return error;
-        }
-
-        return next(value!);
-    }
+        => (await first).Then(next);
 
     public static async Task<ResultOrError<Success, E>> ToSuccess<T, E>(
         this Task<ResultOrError<T, E>> resultTask)
         where E : Error
-    {
-        var result = await resultTask;
-        var (_, error) = result;
-        if (error is not null)
-        {
-            return error;
-        }
-
-        return new Success();
-    }
+        => (await resultTask).ToSuccess();
 
     public static async Task<TOut> Match<T, E, TOut>(
         this Task<ResultOrError<T, E>> task,
@@ -56,8 +29,7 @@ public static class ResultOrErrorExtensions
         where E : Error
     {
         var result = await task;
-        var (value, error) = result;
-        return error is null ? onSuccess(value!) : onError(error);
+        return result is E error ? onError(error) : onSuccess((T)result.Value!);
     }
 
     public static async Task<TOut> Match<T, E, TOut>(
@@ -67,8 +39,7 @@ public static class ResultOrErrorExtensions
         where E : Error
     {
         var result = await task;
-        var (value, error) = result;
-        return error is null ? await onSuccess(value!) : onError(error);
+        return result is E error ? onError(error) : await onSuccess((T)result.Value!);
     }
 
     public static async Task<TOut> Match<T, E, TOut>(
@@ -78,8 +49,7 @@ public static class ResultOrErrorExtensions
         where E : Error
     {
         var result = await task;
-        var (value, error) = result;
-        return error is null ? onSuccess(value!) : await onError(error);
+        return result is E error ? await onError(error) : onSuccess((T)result.Value!);
     }
 
     public static async Task<TOut> Match<T, E, TOut>(
@@ -89,7 +59,6 @@ public static class ResultOrErrorExtensions
         where E : Error
     {
         var result = await task;
-        var (value, error) = result;
-        return error is null ? await onSuccess(value!) : await onError(error);
+        return result is E error ? await onError(error) : await onSuccess((T)result.Value!);
     }
 }
