@@ -3,20 +3,20 @@ namespace Ateleris.NET.FlowControl.Tests;
 [TestFixture]
 public class SuccessExtensionsTests
 {
-    private static ResultOrError<Success, TestError> Succeeded() => new Success();
+    private static Result<Success, TestError> Succeeded() => new Success();
 
-    private static ResultOrError<Success, TestError> Failed(TestError error) => error;
+    private static Result<Success, TestError> Failed(TestError error) => error;
 
-    private static Task<ResultOrError<Success, TestError>> SucceededAsync() => Task.FromResult(Succeeded());
+    private static Task<Result<Success, TestError>> SucceededAsync() => Task.FromResult(Succeeded());
 
-    private static Task<ResultOrError<Success, TestError>> FailedAsync(TestError error) =>
+    private static Task<Result<Success, TestError>> FailedAsync(TestError error) =>
         Task.FromResult(Failed(error));
 
-    private static ResultOrError<int, TestError> Ok(int value) => value;
+    private static Result<int, TestError> Ok(int value) => value;
 
-    private static Task<ResultOrError<int, TestError>> OkAsync(int value) => Task.FromResult(Ok(value));
+    private static Task<Result<int, TestError>> OkAsync(int value) => Task.FromResult(Ok(value));
 
-    private static void AssertValue<T>(ResultOrError<T, TestError> result, T expected)
+    private static void AssertValue<T>(Result<T, TestError> result, T expected)
         => ResultAssert.HasValue(result, expected);
 
     [Test]
@@ -61,7 +61,7 @@ public class SuccessExtensionsTests
     {
         var completed = false;
 
-        await FailedAsync(new TestError()).OnError(async _ =>
+        _ = await FailedAsync(new TestError()).OnError(async _ =>
         {
             await Task.Yield();
             completed = true;
@@ -73,7 +73,7 @@ public class SuccessExtensionsTests
     [Test]
     public async Task Then_SyncSource_AsyncResultNext_OnSuccess_ReturnsNextResult()
     {
-        ResultOrError<int, TestError> result = await Succeeded().Then(() => OkAsync(5));
+        Result<int, TestError> result = await Succeeded().Then(() => OkAsync(5));
 
         AssertValue(result, 5);
     }
@@ -100,7 +100,7 @@ public class SuccessExtensionsTests
     [Test]
     public async Task Then_AsyncSource_AsyncResultNext_OnSuccess_ReturnsNextResult()
     {
-        ResultOrError<int, TestError> result = await SucceededAsync().Then(() => OkAsync(5));
+        Result<int, TestError> result = await SucceededAsync().Then(() => OkAsync(5));
 
         AssertValue(result, 5);
     }
@@ -127,7 +127,7 @@ public class SuccessExtensionsTests
     [Test]
     public void Then_SyncSource_ResultNext_OnSuccess_ReturnsNextResult()
     {
-        ResultOrError<int, TestError> result = Succeeded().Then(() => Ok(5));
+        Result<int, TestError> result = Succeeded().Then(() => Ok(5));
 
         AssertValue(result, 5);
     }
@@ -164,7 +164,7 @@ public class SuccessExtensionsTests
     [Test]
     public async Task Then_AsyncSource_ResultNext_OnSuccess_ReturnsNextResult()
     {
-        ResultOrError<int, TestError> result = await SucceededAsync().Then(() => Ok(5));
+        Result<int, TestError> result = await SucceededAsync().Then(() => Ok(5));
 
         AssertValue(result, 5);
     }
@@ -191,7 +191,7 @@ public class SuccessExtensionsTests
     [Test]
     public async Task Then_SyncSource_AsyncValueNext_OnSuccess_WrapsValue()
     {
-        ResultOrError<string, TestError> result = await Succeeded().Then(() => Task.FromResult("done"));
+        Result<string, TestError> result = await Succeeded().Then(() => Task.FromResult("done"));
 
         AssertValue(result, "done");
     }
@@ -218,7 +218,7 @@ public class SuccessExtensionsTests
     [Test]
     public async Task Then_AsyncSource_AsyncValueNext_OnSuccess_WrapsValue()
     {
-        ResultOrError<string, TestError> result = await SucceededAsync().Then(() => Task.FromResult("done"));
+        Result<string, TestError> result = await SucceededAsync().Then(() => Task.FromResult("done"));
 
         AssertValue(result, "done");
     }
@@ -245,7 +245,7 @@ public class SuccessExtensionsTests
     [Test]
     public void Then_SyncSource_ValueNext_OnSuccess_WrapsValue()
     {
-        ResultOrError<string, TestError> result = Succeeded().Then(() => "done");
+        Result<string, TestError> result = Succeeded().Then(() => "done");
 
         AssertValue(result, "done");
     }
@@ -272,7 +272,7 @@ public class SuccessExtensionsTests
     [Test]
     public async Task Then_AsyncSource_ValueNext_OnSuccess_WrapsValue()
     {
-        ResultOrError<string, TestError> result = await SucceededAsync().Then(() => "done");
+        Result<string, TestError> result = await SucceededAsync().Then(() => "done");
 
         AssertValue(result, "done");
     }

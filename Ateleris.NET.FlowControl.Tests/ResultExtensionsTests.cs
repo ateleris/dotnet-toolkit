@@ -1,14 +1,14 @@
 namespace Ateleris.NET.FlowControl.Tests;
 
 [TestFixture]
-public class ResultOrErrorExtensionsTests
+public class ResultExtensionsTests
 {
-    private static ResultOrError<int, TestError> Ok(int value) => value;
+    private static Result<int, TestError> Ok(int value) => value;
 
-    private static Task<ResultOrError<int, TestError>> OkAsync(int value) => Task.FromResult(Ok(value));
+    private static Task<Result<int, TestError>> OkAsync(int value) => Task.FromResult(Ok(value));
 
-    private static Task<ResultOrError<int, TestError>> FailAsync(TestError error) =>
-        Task.FromResult<ResultOrError<int, TestError>>(error);
+    private static Task<Result<int, TestError>> FailAsync(TestError error) =>
+        Task.FromResult<Result<int, TestError>>(error);
 
     [Test]
     public async Task Then_AsyncSync_OnValue_InvokesNextWithValue()
@@ -97,11 +97,11 @@ public class ResultOrErrorExtensionsTests
     [Test]
     public async Task Then_WithBaseErrorType_PropagatesConcreteError()
     {
-        ResultOrError<int, Error> start = 1;
+        Result<int, Error> start = 1;
 
         var result = await start
-            .Then(_ => Task.FromResult<ResultOrError<int, Error>>(new NotFoundError()))
-            .Then(x => (ResultOrError<int, Error>)(x + 1));
+            .Then(_ => Task.FromResult<Result<int, Error>>(new NotFoundError()))
+            .Then(x => (Result<int, Error>)(x + 1));
 
         Assert.That(result.Value, Is.InstanceOf<NotFoundError>());
     }

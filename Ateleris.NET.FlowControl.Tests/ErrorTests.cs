@@ -1,5 +1,3 @@
-using System.Collections.Immutable;
-
 namespace Ateleris.NET.FlowControl.Tests;
 
 [TestFixture]
@@ -45,7 +43,7 @@ public class ErrorTests
     public void ToString_WithWhitespaceMessage_ContainsOnlyCode(string message)
     {
         Assert.That(
-            new NotFoundError { Message = message }.ToString(), 
+            new NotFoundError { Message = message }.ToString(),
             Is.EqualTo("Error[NotFoundError]"));
     }
 

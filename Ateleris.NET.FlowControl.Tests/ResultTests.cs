@@ -1,20 +1,20 @@
 namespace Ateleris.NET.FlowControl.Tests;
 
 [TestFixture]
-public class ResultOrErrorTests
+public class ResultTests
 {
-    private static ResultOrError<int, TestError> Ok(int value) => value;
+    private static Result<int, TestError> Ok(int value) => value;
 
-    private static ResultOrError<int, TestError> Fail(TestError error) => error;
+    private static Result<int, TestError> Fail(TestError error) => error;
 
-    private static Task<ResultOrError<int, TestError>> OkAsync(int value) => Task.FromResult(Ok(value));
+    private static Task<Result<int, TestError>> OkAsync(int value) => Task.FromResult(Ok(value));
 
-    private static ResultOrError<string, TestError> Describe(int value) => $"#{value}";
+    private static Result<string, TestError> Describe(int value) => $"#{value}";
 
     [Test]
     public void FromValue_HoldsValue()
     {
-        ResultOrError<int, TestError> result = 42;
+        Result<int, TestError> result = 42;
 
         ResultAssert.HasValue(result, 42);
     }
@@ -23,7 +23,7 @@ public class ResultOrErrorTests
     public void FromError_HoldsError()
     {
         var expected = new TestError { Message = "boom" };
-        ResultOrError<int, TestError> result = expected;
+        Result<int, TestError> result = expected;
 
         ResultAssert.HasError(result, expected);
     }
@@ -32,7 +32,7 @@ public class ResultOrErrorTests
     public void FromReferenceTypeValue_HoldsSameInstance()
     {
         var list = new List<string> { "a" };
-        ResultOrError<List<string>, TestError> result = list;
+        Result<List<string>, TestError> result = list;
 
         Assert.That(result.Value, Is.SameAs(list));
     }
@@ -40,7 +40,7 @@ public class ResultOrErrorTests
     [Test]
     public void FromNullValue_WithNullableT_IsASuccess()
     {
-        ResultOrError<string?, TestError> result = (string?)null;
+        Result<string?, TestError> result = (string?)null;
 
         ResultAssert.HasValue(result, null);
     }
@@ -48,7 +48,7 @@ public class ResultOrErrorTests
     [Test]
     public void FromSuccess_HoldsSuccess()
     {
-        ResultOrError<Success, TestError> result = new Success();
+        Result<Success, TestError> result = new Success();
 
         ResultAssert.HasValue(result, new Success());
     }
@@ -56,7 +56,7 @@ public class ResultOrErrorTests
     [Test]
     public void BaseErrorType_PreservesConcreteErrorType()
     {
-        ResultOrError<int, Error> result = new NotFoundError { Message = "missing" };
+        Result<int, Error> result = new NotFoundError { Message = "missing" };
 
         Assert.That(result is NotFoundError { Message: "missing" }, Is.True);
     }
@@ -64,8 +64,8 @@ public class ResultOrErrorTests
     [Test]
     public void PatternMatching_DistinguishesCases()
     {
-        ResultOrError<int, TestError> ok = 7;
-        ResultOrError<int, TestError> failed = new TestError();
+        Result<int, TestError> ok = 7;
+        Result<int, TestError> failed = new TestError();
 
         Assert.Multiple(() =>
         {
@@ -79,7 +79,7 @@ public class ResultOrErrorTests
     [Test]
     public void PatternMatching_SwitchSelectsCase()
     {
-        static string Show(ResultOrError<int, TestError> r) => r switch
+        static string Show(Result<int, TestError> r) => r switch
         {
             int v => $"value {v}",
             TestError e => $"error {e.Message}",
@@ -137,13 +137,13 @@ public class ResultOrErrorTests
     [Test]
     public void Then_Sync_NullValueWithNullableT_IsPassedToNext()
     {
-        ResultOrError<string?, TestError> start = (string?)null;
+        Result<string?, TestError> start = (string?)null;
         var called = false;
 
         var result = start.Then(v =>
         {
             called = true;
-            return (ResultOrError<bool, TestError>)(v is null);
+            return (Result<bool, TestError>)(v is null);
         });
 
         Assert.That(called, Is.True);
@@ -177,9 +177,9 @@ public class ResultOrErrorTests
     [Test]
     public async Task Then_Async_NullValueWithNullableT_IsPassedToNext()
     {
-        ResultOrError<string?, TestError> start = (string?)null;
+        Result<string?, TestError> start = (string?)null;
 
-        var result = await start.Then(v => Task.FromResult<ResultOrError<bool, TestError>>(v is null));
+        var result = await start.Then(v => Task.FromResult<Result<bool, TestError>>(v is null));
 
         ResultAssert.HasValue(result, true);
     }

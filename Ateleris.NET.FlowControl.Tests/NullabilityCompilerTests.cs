@@ -21,9 +21,9 @@ public class NullabilityCompilerTests
     {
         AssertDiagnostics(
             """
-            public static ResultOrError<int, DbError> Value() => 1;
-            public static ResultOrError<int, DbError> Failure() => new DbError();
-            public static bool IsError(ResultOrError<int, DbError> r) => r is DbError;
+            public static Result<int, DbError> Value() => 1;
+            public static Result<int, DbError> Failure() => new DbError();
+            public static bool IsError(Result<int, DbError> r) => r is DbError;
             """);
     }
 
@@ -32,7 +32,7 @@ public class NullabilityCompilerTests
     {
         AssertDiagnostics(
             """
-            public static int Run(ResultOrError<string, DbError> r)
+            public static int Run(Result<string, DbError> r)
             {
                 var (value, error) = r;
                 return error is null ? value!.Length : -1;
@@ -46,7 +46,7 @@ public class NullabilityCompilerTests
     {
         AssertDiagnostics(
             """
-            public static ResultOrError<int, DbError> Run(ResultOrError<string, DbError> r)
+            public static Result<int, DbError> Run(Result<string, DbError> r)
             {
                 if (r is DbError err) return err;
                 return 0;
@@ -59,7 +59,7 @@ public class NullabilityCompilerTests
     {
         AssertDiagnostics(
             """
-            public static ResultOrError<int, DbError> Run(ResultOrError<string?, DbError> r)
+            public static Result<int, DbError> Run(Result<string?, DbError> r)
             {
                 if (r is DbError err) return err;
                 if (r is not string value) return -1;
@@ -73,8 +73,8 @@ public class NullabilityCompilerTests
     {
         AssertDiagnostics(
             """
-            public static ResultOrError<int, DbError> Run(ResultOrError<string?, DbError> r)
-                => r.Then(v => (ResultOrError<int, DbError>)v.Length);
+            public static Result<int, DbError> Run(Result<string?, DbError> r)
+                => r.Then(v => (Result<int, DbError>)v.Length);
             """,
             PossibleNullDereference);
     }
@@ -84,8 +84,8 @@ public class NullabilityCompilerTests
     {
         AssertDiagnostics(
             """
-            public static ResultOrError<int, DbError> Run(ResultOrError<string, DbError> r)
-                => r.Then(v => (ResultOrError<int, DbError>)v.Length);
+            public static Result<int, DbError> Run(Result<string, DbError> r)
+                => r.Then(v => (Result<int, DbError>)v.Length);
             """);
     }
 
@@ -94,8 +94,8 @@ public class NullabilityCompilerTests
     {
         AssertDiagnostics(
             """
-            public static Task<ResultOrError<int, DbError>> Run(Task<ResultOrError<string?, DbError>> t)
-                => t.Then(v => (ResultOrError<int, DbError>)v.Length);
+            public static Task<Result<int, DbError>> Run(Task<Result<string?, DbError>> t)
+                => t.Then(v => (Result<int, DbError>)v.Length);
             """,
             PossibleNullDereference);
     }
@@ -105,8 +105,8 @@ public class NullabilityCompilerTests
     {
         AssertDiagnostics(
             """
-            public static Task<ResultOrError<int, DbError>> Run(Task<ResultOrError<string, DbError>> t)
-                => t.Then(v => (ResultOrError<int, DbError>)v.Length);
+            public static Task<Result<int, DbError>> Run(Task<Result<string, DbError>> t)
+                => t.Then(v => (Result<int, DbError>)v.Length);
             """);
     }
 
@@ -117,12 +117,12 @@ public class NullabilityCompilerTests
         // so dereferencing the value in Then warns.
         AssertDiagnostics(
             """
-            public static Task<ResultOrError<T, DbError>> WrapErrors<T>(this Task<T> task) => throw null!;
+            public static Task<Result<T, DbError>> WrapErrors<T>(this Task<T> task) => throw null!;
 
-            public static Task<ResultOrError<int, DbError>> Run(string[] items)
+            public static Task<Result<int, DbError>> Run(string[] items)
                 => Task.FromResult(items.FirstOrDefault())
                     .WrapErrors()
-                    .Then(v => (ResultOrError<int, DbError>)v.Length);
+                    .Then(v => (Result<int, DbError>)v.Length);
             """,
             PossibleNullDereference);
     }
@@ -132,7 +132,7 @@ public class NullabilityCompilerTests
     {
         AssertDiagnostics(
             """
-            public static int Run(ResultOrError<string?, DbError> r)
+            public static int Run(Result<string?, DbError> r)
             {
                 if (r is DbError) return -1;
                 if (r is not string v) return 0;
@@ -146,7 +146,7 @@ public class NullabilityCompilerTests
     {
         AssertDiagnostics(
             """
-            public static bool Run(ResultOrError<string?, DbError> r) => r is string? v;
+            public static bool Run(Result<string?, DbError> r) => r is string? v;
             """,
             NullableTypeInPattern);
     }
@@ -156,7 +156,7 @@ public class NullabilityCompilerTests
     {
         AssertDiagnostics(
             """
-            public static int Run(ResultOrError<string, DbError> r) => r switch
+            public static int Run(Result<string, DbError> r) => r switch
             {
                 string v => v.Length,
                 DbError => -1,
@@ -169,7 +169,7 @@ public class NullabilityCompilerTests
     {
         AssertDiagnostics(
             """
-            public static int Run(ResultOrError<string, DbError> r) => r switch
+            public static int Run(Result<string, DbError> r) => r switch
             {
                 string v => v.Length,
             };
@@ -184,7 +184,7 @@ public class NullabilityCompilerTests
         // forces the null case in a switch expression.
         AssertDiagnostics(
             """
-            public static int Run(ResultOrError<string?, DbError> r) => r switch
+            public static int Run(Result<string?, DbError> r) => r switch
             {
                 string v => v.Length,
                 DbError => -1,
@@ -198,7 +198,7 @@ public class NullabilityCompilerTests
     {
         AssertDiagnostics(
             """
-            public static int Run(ResultOrError<string?, DbError> r) => r switch
+            public static int Run(Result<string?, DbError> r) => r switch
             {
                 string v => v.Length,
                 DbError => -1,
@@ -210,15 +210,15 @@ public class NullabilityCompilerTests
     [Test]
     public void Switch_NullableT_WithoutNullArm_ThrowsAtRuntimeOnNullValue()
     {
-        ResultOrError<string?, TestError> result = (string?)null;
+        Result<string?, TestError> result = (string?)null;
 
-#pragma warning disable CS8655, CS8509
-        Assert.Throws<SwitchExpressionException>(() => _ = result switch
+#pragma warning disable CS8655 // The switch expression does not handle some null inputs.
+        _ = Assert.Throws<SwitchExpressionException>(() => _ = result switch
         {
             string v => v.Length,
-            TestError => -1,
+            TestError => -1
         });
-#pragma warning restore CS8655, CS8509
+#pragma warning restore CS8655 // The switch expression does not handle some null inputs.
     }
 
     private static void AssertDiagnostics(string members, params string[] expectedIds)
@@ -272,7 +272,7 @@ public class NullabilityCompilerTests
     {
         var paths = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!)
             .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries)
-            .Append(typeof(ResultOrError<,>).Assembly.Location)
+            .Append(typeof(Result<,>).Assembly.Location)
             .Select(Path.GetFullPath)
             .Distinct(StringComparer.OrdinalIgnoreCase);
 

@@ -3,27 +3,27 @@ using System.Threading.Tasks;
 
 namespace Ateleris.NET.FlowControl;
 
-public static class ResultOrErrorExtensions
+public static class ResultExtensions
 {
-    public static async Task<ResultOrError<TOut, E>> Then<TIn, TOut, E>(
-        this Task<ResultOrError<TIn, E>> first,
-        Func<TIn, Task<ResultOrError<TOut, E>>> next)
+    public static async Task<Result<TOut, E>> Then<TIn, TOut, E>(
+        this Task<Result<TIn, E>> first,
+        Func<TIn, Task<Result<TOut, E>>> next)
         where E : Error
         => await (await first).Then(next);
 
-    public static async Task<ResultOrError<TOut, E>> Then<TIn, TOut, E>(
-        this Task<ResultOrError<TIn, E>> first,
-        Func<TIn, ResultOrError<TOut, E>> next)
+    public static async Task<Result<TOut, E>> Then<TIn, TOut, E>(
+        this Task<Result<TIn, E>> first,
+        Func<TIn, Result<TOut, E>> next)
         where E : Error
         => (await first).Then(next);
 
-    public static async Task<ResultOrError<Success, E>> ToSuccess<T, E>(
-        this Task<ResultOrError<T, E>> resultTask)
+    public static async Task<Result<Success, E>> ToSuccess<T, E>(
+        this Task<Result<T, E>> resultTask)
         where E : Error
         => (await resultTask).ToSuccess();
 
     public static async Task<TOut> Match<T, E, TOut>(
-        this Task<ResultOrError<T, E>> task,
+        this Task<Result<T, E>> task,
         Func<T, TOut> onSuccess,
         Func<E, TOut> onError)
         where E : Error
@@ -33,7 +33,7 @@ public static class ResultOrErrorExtensions
     }
 
     public static async Task<TOut> Match<T, E, TOut>(
-        this Task<ResultOrError<T, E>> task,
+        this Task<Result<T, E>> task,
         Func<T, Task<TOut>> onSuccess,
         Func<E, TOut> onError)
         where E : Error
@@ -43,7 +43,7 @@ public static class ResultOrErrorExtensions
     }
 
     public static async Task<TOut> Match<T, E, TOut>(
-        this Task<ResultOrError<T, E>> task,
+        this Task<Result<T, E>> task,
         Func<T, TOut> onSuccess,
         Func<E, Task<TOut>> onError)
         where E : Error
@@ -53,7 +53,7 @@ public static class ResultOrErrorExtensions
     }
 
     public static async Task<TOut> Match<T, E, TOut>(
-        this Task<ResultOrError<T, E>> task,
+        this Task<Result<T, E>> task,
         Func<T, Task<TOut>> onSuccess,
         Func<E, Task<TOut>> onError)
         where E : Error
