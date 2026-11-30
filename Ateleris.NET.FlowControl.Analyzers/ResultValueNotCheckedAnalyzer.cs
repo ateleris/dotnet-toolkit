@@ -18,25 +18,25 @@ public class ResultValueNotCheckedAnalyzer : DiagnosticAnalyzer
     private const string Category = "Usage";
     private const string ResultNamespace = "Ateleris.NET.FlowControl";
     private const string ResultTypeName = "Result";
-    private const string OutputPropertyName = "Output";
+    private const string ValuePropertyName = "Val";
 
     private static readonly DiagnosticDescriptor NotCheckedRule = new(
         NotCheckedDiagnosticId,
         title: "Result used as value without error check",
-        messageFormat: "'{0}' is used as its value without a preceding 'if ({0} is Error err) {{ return err; }}' check",
+        messageFormat: "'{0}' is used as its value without a preceding 'if ({0} is Error) {{ return {0}.Err; }}' check",
         category: Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "'Output' and the implicit conversion of a Result to its value throw when the Result holds an error. The variable must be checked with 'if (result is Error err)' in an if statement that exits before the value is used, and must not be reassigned in between.");
+        description: "'Val' and the implicit conversion of a Result to its value throw when the Result holds an error. The variable must be checked with 'if (result is Error)' in an if statement that exits before the value is used, and must not be reassigned in between.");
 
     private static readonly DiagnosticDescriptor NotVariableRule = new(
         NotVariableDiagnosticId,
         title: "Result used as value without being stored in a variable",
-        messageFormat: "Store the Result in a variable and check it with 'if (result is Error err) {{ return err; }}' before using its value",
+        messageFormat: "Store the Result in a variable and check it with 'if (result is Error) {{ return result.Err; }}' before using its value",
         category: Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "'Output' and the implicit conversion of a Result to its value throw when the Result holds an error. Only a local variable or parameter that was checked with 'is Error' may be used as its value.");
+        description: "'Val' and the implicit conversion of a Result to its value throw when the Result holds an error. Only a local variable or parameter that was checked with 'is Error' may be used as its value.");
 
     public override ImmutableArray<DiagnosticDescriptor> SupportedDiagnostics =>
         ImmutableArray.Create(NotCheckedRule, NotVariableRule);
@@ -46,7 +46,7 @@ public class ResultValueNotCheckedAnalyzer : DiagnosticAnalyzer
         context.ConfigureGeneratedCodeAnalysis(GeneratedCodeAnalysisFlags.None);
         context.EnableConcurrentExecution();
         context.RegisterOperationAction(AnalyzeConversion, OperationKind.Conversion);
-        context.RegisterOperationAction(AnalyzeOutput, OperationKind.PropertyReference);
+        context.RegisterOperationAction(AnalyzeValueProperty, OperationKind.PropertyReference);
     }
 
     private static void AnalyzeConversion(OperationAnalysisContext context)
@@ -58,11 +58,11 @@ public class ResultValueNotCheckedAnalyzer : DiagnosticAnalyzer
         }
     }
 
-    private static void AnalyzeOutput(OperationAnalysisContext context)
+    private static void AnalyzeValueProperty(OperationAnalysisContext context)
     {
         var reference = (IPropertyReferenceOperation)context.Operation;
         if (reference.Instance != null &&
-            reference.Property.Name == OutputPropertyName &&
+            reference.Property.Name == ValuePropertyName &&
             IsResultType(reference.Property.ContainingType))
         {
             AnalyzeValueAccess(context, reference.Instance);

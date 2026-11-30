@@ -34,7 +34,7 @@ public readonly union Result<T, E>(T, E) where E : Error
 
 public readonly union Result<E>(Success, E) where E : Error
 {
-    public E Error => (E)Value!;
+    public E Err => (E)Value!;
 
     public static implicit operator Result<E>(Result<Success, E> result)
         => result.Value is E error ? error : new Success();
