@@ -27,7 +27,7 @@ public class ResultValueNotCheckedAnalyzer : DiagnosticAnalyzer
         category: Category,
         DiagnosticSeverity.Error,
         isEnabledByDefault: true,
-        description: "'Val' and the implicit conversion of a Result to its value throw when the Result holds an error. The variable must be checked with 'if (result is Error)' in an if statement that exits before the value is used, and must not be reassigned in between.");
+        description: "'Val' and the implicit conversion of a Result to its value throw when the Result holds an error. The variable must be checked with 'if (result is Error)' in an if statement that exits before the value is used, and must not be reassigned in between. The value may also be used in the else branch of that check.");
 
     private static readonly DiagnosticDescriptor NotVariableRule = new(
         NotVariableDiagnosticId,
@@ -112,6 +112,13 @@ public class ResultValueNotCheckedAnalyzer : DiagnosticAnalyzer
     {
         for (var node = usage; node != null && node is not MemberDeclarationSyntax; node = node.Parent)
         {
+            if (node is ElseClauseSyntax { Parent: IfStatementSyntax checkedIf } elseClause &&
+                IsErrorCheck(checkedIf, variable, semanticModel, cancellationToken))
+            {
+                var dataFlow = semanticModel.AnalyzeDataFlow(elseClause.Statement);
+                return dataFlow != null && dataFlow.Succeeded && !dataFlow.WrittenInside.Contains(variable, SymbolEqualityComparer.Default);
+            }
+
             if (node is not StatementSyntax statement)
             {
                 continue;
@@ -140,6 +147,17 @@ public class ResultValueNotCheckedAnalyzer : DiagnosticAnalyzer
 
     private static bool IsExitingErrorCheck(IfStatementSyntax ifStatement, ISymbol variable, SemanticModel semanticModel, CancellationToken cancellationToken)
     {
+        if (!IsErrorCheck(ifStatement, variable, semanticModel, cancellationToken))
+        {
+            return false;
+        }
+
+        var controlFlow = semanticModel.AnalyzeControlFlow(ifStatement.Statement);
+        return controlFlow != null && controlFlow.Succeeded && !controlFlow.EndPointIsReachable;
+    }
+
+    private static bool IsErrorCheck(IfStatementSyntax ifStatement, ISymbol variable, SemanticModel semanticModel, CancellationToken cancellationToken)
+    {
         if (semanticModel.GetOperation(ifStatement.Condition, cancellationToken) is not IIsPatternOperation isPattern ||
             !SymbolEqualityComparer.Default.Equals(GetVariable(isPattern.Value), variable))
         {
@@ -153,15 +171,9 @@ public class ResultValueNotCheckedAnalyzer : DiagnosticAnalyzer
             _ => null
         };
 
-        if (matchedType == null ||
-            isPattern.Value.Type is not INamedTypeSymbol { TypeArguments.Length: 2 } resultType ||
-            !IsCoveredBy(resultType.TypeArguments[1], matchedType))
-        {
-            return false;
-        }
-
-        var controlFlow = semanticModel.AnalyzeControlFlow(ifStatement.Statement);
-        return controlFlow != null && controlFlow.Succeeded && !controlFlow.EndPointIsReachable;
+        return matchedType != null &&
+            isPattern.Value.Type is INamedTypeSymbol { TypeArguments.Length: 2 } resultType &&
+            IsCoveredBy(resultType.TypeArguments[1], matchedType);
     }
 
     private static bool IsCoveredBy(ITypeSymbol errorType, ITypeSymbol matchedType)

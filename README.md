@@ -36,4 +36,17 @@ An error check is an `if (result is Error)` statement, with or without a name fo
 - tests for a type that covers every error the result can hold (`is DbError` is not enough for a `Result<int, Error>`), and
 - is not followed by a reassignment of the variable before the use.
 
+The value may also be used in the `else` branch of an `if (result is Error)` that does not exit, as long as the variable is not reassigned anywhere in that branch:
+
+```csharp
+if (result is Error err)
+{
+    logger.LogWarning("{Error}", err.Message);
+}
+else
+{
+    total += result.Val;
+}
+```
+
 Using the value means reading `Val`, converting implicitly, or casting explicitly with `(int)result`.
