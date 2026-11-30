@@ -27,3 +27,12 @@ public readonly union Result<T, E>(T, E) where E : Error
     public async Task<Result<TOut, E>> Then<TOut>(Func<T, Task<Result<TOut, E>>> next)
         => Value is E error ? error : await next((T)Value!);
 }
+
+public readonly union Result<E>(Success, E) where E : Error
+{
+    public static implicit operator Result<E>(Result<Success, E> result)
+        => result.Value is E error ? error : new Success();
+
+    public static implicit operator Result<Success, E>(Result<E> result)
+        => result.Value is E error ? error : new Success();
+}
