@@ -17,6 +17,68 @@ public static class ResultExtensions
         where E : Error
         => (await first).Then(next);
 
+    public static async Task<Result<E>> Then<TIn, E>(
+        this Task<Result<TIn, E>> first,
+        Func<TIn, Task<Result<E>>> next)
+        where E : Error
+        => await (await first).Then(next);
+
+    public static async Task<Result<E>> Then<TIn, E>(
+        this Task<Result<TIn, E>> first,
+        Func<TIn, Result<E>> next)
+        where E : Error
+        => (await first).Then(next);
+
+    public static async Task<Result<E>> Then<E>(
+        this Task<Result<E>> first,
+        Func<Task<Result<E>>> next)
+        where E : Error
+        => await (await first).Then(next);
+
+    public static async Task<Result<E>> Then<E>(
+        this Task<Result<E>> first,
+        Func<Result<E>> next)
+        where E : Error
+        => (await first).Then(next);
+
+    public static async Task<Result<TOut, E>> Then<TOut, E>(
+        this Task<Result<E>> first,
+        Func<Task<Result<TOut, E>>> next)
+        where E : Error
+        => await (await first).Then(next);
+
+    public static async Task<Result<TOut, E>> Then<TOut, E>(
+        this Task<Result<E>> first,
+        Func<Result<TOut, E>> next)
+        where E : Error
+        => (await first).Then(next);
+
+    public static async Task<Result<TOut, E>> Then<TOut, E>(
+        this Task<Result<E>> first,
+        Func<Task<TOut>> next)
+        where E : Error
+        => await (await first).Then(next);
+
+    public static async Task<Result<TOut, E>> Then<TOut, E>(
+        this Task<Result<E>> first,
+        Func<TOut> next)
+        where E : Error
+        => (await first).Then(next);
+
+    public static async Task<Result<E>> OnError<E>(
+        this Task<Result<E>> op,
+        Func<E, Task> onError)
+        where E : Error
+    {
+        var result = await op;
+        if (result is E error)
+        {
+            await onError(error);
+        }
+
+        return result;
+    }
+
     public static async Task<Result<Success, E>> ToSuccess<T, E>(
         this Task<Result<T, E>> resultTask)
         where E : Error
