@@ -15,8 +15,7 @@ public readonly union Result<T, E>(T, E) where E : Error
         value = Value is T t && error is null ? t : default;
     }
 
-    public T Val => (T)Value!;
-    public static implicit operator T(Result<T, E> r) => r.Val;
+    public static implicit operator T(Result<T, E> r) => (T)r.Value!;
 
     public Result<Success, E> ToSuccess()
         => Value is E error ? error : new Success();
